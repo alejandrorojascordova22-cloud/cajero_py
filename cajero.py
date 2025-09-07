@@ -1,17 +1,14 @@
 import psycopg2
 
-# Datos de conexión
 DB_URL = "postgresql://neondb_owner:npg_Si4zPr2WkAfs@ep-lingering-glitter-adsa56dl-pooler.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
-
-# Conexión a la base de datos
-conn = psycopg2.connect(DB_URL)
-cursor = conn.cursor()
 
 
 def crear_usuario():
     nombre = input("Nuevo nombre de usuario: ")
     contrasena = input("Contraseña: ")
     saldo = float(input("Saldo inicial: "))
+    conn = psycopg2.connect(DB_URL)
+    cursor = conn.cursor()
     try:
         cursor.execute("INSERT INTO usuarios (nombre, contraseña, saldo) VALUES (%s, %s, %s)", (nombre, contrasena, saldo))
         conn.commit()
@@ -22,13 +19,20 @@ def crear_usuario():
     except Exception as e:
         conn.rollback()
         print(f"Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
 
 
 def login():
     usuario = input("Usuario: ")
     contrasena = input("Contraseña: ")
+    conn = psycopg2.connect(DB_URL)
+    cursor = conn.cursor()
     cursor.execute("SELECT saldo FROM usuarios WHERE nombre = %s AND contraseña = %s", (usuario, contrasena))
     resultado = cursor.fetchone()
+    cursor.close()
+    conn.close()
     if resultado:
         print(f"Acceso concedido. Bienvenido, {usuario}.")
         return usuario, resultado[0]
@@ -62,8 +66,12 @@ def menu(usuario, saldo):
                 print("Solo puedes retirar en billetes de $50, $100, $200 y $500.")
             else:
                 saldo -= cantidad
+                conn = psycopg2.connect(DB_URL)
+                cursor = conn.cursor()
                 cursor.execute("UPDATE usuarios SET saldo = %s WHERE nombre = %s", (saldo, usuario))
                 conn.commit()
+                cursor.close()
+                conn.close()
                 print(f"Se despacharon ${cantidad}.")
         elif opcion == "2":
             cantidad = int(input("Cantidad a cargar: "))
@@ -73,8 +81,12 @@ def menu(usuario, saldo):
                 print("Solo puedes cargar en billetes de $50, $100, $200 y $500.")
             else:
                 saldo += cantidad
+                conn = psycopg2.connect(DB_URL)
+                cursor = conn.cursor()
                 cursor.execute("UPDATE usuarios SET saldo = %s WHERE nombre = %s", (saldo, usuario))
                 conn.commit()
+                cursor.close()
+                conn.close()
                 print(f"Se cargaron ${cantidad}.")
         elif opcion == "3":
             print("Gracias por usar el cajero. ¡Hasta luego!")
@@ -103,5 +115,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    cursor.close()
-    conn.close()
